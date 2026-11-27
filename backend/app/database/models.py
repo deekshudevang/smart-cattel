@@ -1,11 +1,14 @@
 from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Boolean, Index
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from datetime import datetime, timezone
 from .database import Base
 
+def get_utc_now():
+    return datetime.now(timezone.utc)
+
 class BaseMixin:
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=get_utc_now)
+    updated_at = Column(DateTime, default=get_utc_now, onupdate=get_utc_now)
     deleted = Column(Boolean, default=False, index=True)
 
 class User(Base, BaseMixin):
@@ -68,7 +71,7 @@ class SensorReading(Base, BaseMixin):
     id = Column(Integer, primary_key=True, index=True)
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
     device_id = Column(String, ForeignKey("devices.device_id"), index=True, nullable=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=get_utc_now, index=True)
     
     spo2 = Column(Integer, nullable=True)
     heart_rate = Column(Integer, nullable=True)
@@ -139,7 +142,7 @@ class Prediction(Base, BaseMixin):
     __tablename__ = "predictions"
     id = Column(Integer, primary_key=True, index=True)
     reading_id = Column(Integer, ForeignKey("sensor_readings.id"), index=True)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=get_utc_now)
     
     spo2_status = Column(String)
     heart_rate_status = Column(String)
@@ -155,7 +158,7 @@ class HealthAssessment(Base, BaseMixin):
     __tablename__ = "health_assessments"
     id = Column(Integer, primary_key=True, index=True)
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=get_utc_now, index=True)
     health_score = Column(Integer)
     risk_level = Column(String)
     confidence = Column(Float)
@@ -188,7 +191,7 @@ class MilkProduction(Base, BaseMixin):
     __tablename__ = "milk_production"
     id = Column(Integer, primary_key=True, index=True)
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
-    date = Column(DateTime, default=datetime.utcnow, index=True)
+    date = Column(DateTime, default=get_utc_now, index=True)
     quantity = Column(Float)
     unit = Column(String, default="litres")
     notes = Column(String, nullable=True)
@@ -199,7 +202,7 @@ class FeedConsumption(Base, BaseMixin):
     __tablename__ = "feed_consumption"
     id = Column(Integer, primary_key=True, index=True)
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
-    date = Column(DateTime, default=datetime.utcnow, index=True)
+    date = Column(DateTime, default=get_utc_now, index=True)
     quantity = Column(Float)
     feed_type = Column(String, nullable=True)
     unit = Column(String, default="kg")
@@ -211,7 +214,7 @@ class Activity(Base, BaseMixin):
     __tablename__ = "activity"
     id = Column(Integer, primary_key=True, index=True)
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
-    date = Column(DateTime, default=datetime.utcnow, index=True)
+    date = Column(DateTime, default=get_utc_now, index=True)
     steps = Column(Integer)
     source = Column(String, default="sensor")
     notes = Column(String, nullable=True)
@@ -222,7 +225,7 @@ class MedicalRecord(Base, BaseMixin):
     __tablename__ = "medical_records"
     id = Column(Integer, primary_key=True, index=True)
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
-    date = Column(DateTime, default=datetime.utcnow, index=True)
+    date = Column(DateTime, default=get_utc_now, index=True)
     diagnosis = Column(String)
     treatment = Column(String)
     veterinarian = Column(String, nullable=True)
@@ -234,7 +237,7 @@ class Vaccination(Base, BaseMixin):
     __tablename__ = "vaccinations"
     id = Column(Integer, primary_key=True, index=True)
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
-    date = Column(DateTime, default=datetime.utcnow, index=True)
+    date = Column(DateTime, default=get_utc_now, index=True)
     vaccine_name = Column(String)
     next_due_date = Column(DateTime, nullable=True)
     administered_by = Column(String, nullable=True)
@@ -246,7 +249,7 @@ class SensorCalibration(Base, BaseMixin):
     id = Column(Integer, primary_key=True, index=True)
     device_id = Column(String, ForeignKey("devices.device_id"), index=True)
     sensor_type = Column(String)
-    calibration_date = Column(DateTime, default=datetime.utcnow)
+    calibration_date = Column(DateTime, default=get_utc_now)
     buffer_1 = Column(Float, nullable=True)
     buffer_1_voltage = Column(Float, nullable=True)
     buffer_2 = Column(Float, nullable=True)
@@ -262,13 +265,13 @@ class DeviceEvent(Base, BaseMixin):
     device_id = Column(String, ForeignKey("devices.device_id"), index=True)
     event_type = Column(String, index=True)
     event_data = Column(String)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=get_utc_now, index=True)
 
 class FallEvent(Base, BaseMixin):
     __tablename__ = "fall_events"
     id = Column(Integer, primary_key=True, index=True)
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=get_utc_now, index=True)
     peak_acceleration = Column(Float)
     activity_score = Column(Float)
     fall_confidence = Column(Float)
@@ -280,7 +283,7 @@ class DeviceAssignment(Base, BaseMixin):
     id = Column(Integer, primary_key=True, index=True)
     device_id = Column(String, ForeignKey("devices.device_id"), index=True)
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
-    assigned_at = Column(DateTime, default=datetime.utcnow, index=True)
+    assigned_at = Column(DateTime, default=get_utc_now, index=True)
     removed_at = Column(DateTime, nullable=True, index=True)
     status = Column(String, default="active", index=True)
     
@@ -294,7 +297,7 @@ class SmsLog(Base, BaseMixin):
     cattle_id = Column(String, ForeignKey("cattle.cattle_id"), index=True)
     alert_type = Column(String, index=True)
     severity = Column(String)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=get_utc_now, index=True)
     location = Column(String, nullable=True)
     status = Column(String, index=True) # attempted, sent, failed
     reason = Column(String, nullable=True)
@@ -315,8 +318,8 @@ class CattleWeightReading(Base, BaseMixin):
     raw_value = Column(Integer, nullable=True)
     is_stable = Column(Boolean, default=True)
     is_calibrated = Column(Boolean, default=True)
-    measured_at = Column(DateTime, default=datetime.utcnow, index=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    measured_at = Column(DateTime, default=get_utc_now, index=True)
+    created_at = Column(DateTime, default=get_utc_now)
     source = Column(String, default="serial", index=True)
     is_simulated = Column(Boolean, default=False, index=True)
 
@@ -337,8 +340,8 @@ class CattleStepReading(Base, BaseMixin):
     step_increment = Column(Integer, nullable=False, default=0)
     step_sensor_status = Column(String, nullable=False, default="active")
     step_algorithm_version = Column(String, nullable=False, default="1.0")
-    measured_at = Column(DateTime, default=datetime.utcnow, index=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    measured_at = Column(DateTime, default=get_utc_now, index=True)
+    created_at = Column(DateTime, default=get_utc_now)
     is_simulated = Column(Boolean, default=False, index=True)
 
     cattle = relationship("Cattle", back_populates="step_readings")

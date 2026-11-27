@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 
@@ -29,8 +29,7 @@ class Cattle(CattleBase):
     updated_at: datetime
     deleted: bool
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ── Weight Monitoring Schemas ──
 
@@ -58,8 +57,7 @@ class WeightReadingResponse(BaseModel):
     source: str
     is_simulated: bool
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class WeightStatisticsResponse(BaseModel):
     cattle_id: str

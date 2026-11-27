@@ -971,7 +971,7 @@ def mark_alert_read(alert_id: int, db: Session = Depends(get_db)):
     if not alert:
         raise HTTPException(status_code=404, detail="Alert not found")
     alert.status = "read"
-    alert.acknowledged_at = datetime.utcnow()
+    alert.acknowledged_at = datetime.now(timezone.utc)
     db.commit()
     return {"status": "ok", "alert_id": alert_id, "alert_status": "read"}
 
@@ -981,7 +981,7 @@ def mark_alert_resolved(alert_id: int, db: Session = Depends(get_db)):
     if not alert:
         raise HTTPException(status_code=404, detail="Alert not found")
     alert.status = "resolved"
-    alert.resolved_at = datetime.utcnow()
+    alert.resolved_at = datetime.now(timezone.utc)
     db.commit()
     return {"status": "ok", "alert_id": alert_id, "alert_status": "resolved"}
 
@@ -1048,7 +1048,7 @@ def send_test_sms(db: Session = Depends(get_db)):
         cattle_id="TEST-COW",
         alert_type="TEST",
         severity="HIGH",
-        timestamp=datetime.utcnow(),
+        timestamp=datetime.now(timezone.utc),
         status=status,
         reason=reason,
         phone_number=normalized,

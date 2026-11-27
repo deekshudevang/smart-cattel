@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Smart Cattle</string>
+    <string name="app_name">Smart cattel</string>
     <string name="app_subtitle">Health Monitoring System</string>
     <string name="live_monitoring">Live Monitoring</string>
     <string name="enter_dashboard">Enter Dashboard</string>

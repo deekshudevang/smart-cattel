@@ -100,4 +100,51 @@ class AbnormalNotificationTest {
         assertEquals(2, popupEvents.size)
         assertEquals("POPUP: CATTLE-001:temperature at 40.8", popupEvents[1])
     }
+
+    @Test
+    fun testCrossLayerNotificationHelperDeduplicationAndEscalation() {
+        com.example.smartcattle.util.NotificationHelper.resetDeduplicationForTesting()
+
+        // First WARNING alert from MainActivity WS emits
+        assertTrue(
+            com.example.smartcattle.util.NotificationHelper.shouldEmitAbnormalNotification(
+                "CATTLE-001", "temperature", "WARNING"
+            )
+        )
+        // Simultaneous WARNING from CattleMonitorService WS is deduplicated (returns false)
+        assertFalse(
+            com.example.smartcattle.util.NotificationHelper.shouldEmitAbnormalNotification(
+                "cattle-001", "temperature", "WARNING"
+            )
+        )
+        // Severity escalation WARNING -> CRITICAL notifies immediately
+        assertTrue(
+            com.example.smartcattle.util.NotificationHelper.shouldEmitAbnormalNotification(
+                "CATTLE-001", "temperature", "CRITICAL"
+            )
+        )
+        // Duplicate CRITICAL is suppressed
+        assertFalse(
+            com.example.smartcattle.util.NotificationHelper.shouldEmitAbnormalNotification(
+                "CATTLE-001", "temperature", "CRITICAL"
+            )
+        )
+        // Different sensor on same cow alerts independently
+        assertTrue(
+            com.example.smartcattle.util.NotificationHelper.shouldEmitAbnormalNotification(
+                "CATTLE-001", "heart_rate", "CRITICAL"
+            )
+        )
+        // Recovery clears temperature condition so relapse triggers again
+        assertTrue(
+            com.example.smartcattle.util.NotificationHelper.markConditionRecovered(
+                "CATTLE-001", "temperature"
+            )
+        )
+        assertTrue(
+            com.example.smartcattle.util.NotificationHelper.shouldEmitAbnormalNotification(
+                "CATTLE-001", "temperature", "WARNING"
+            )
+        )
+    }
 }

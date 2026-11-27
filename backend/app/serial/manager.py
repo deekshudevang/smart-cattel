@@ -455,9 +455,9 @@ class SerialManager:
                     )
                     self.last_diag_time = now
 
-                # Protect against unbounded buffer growth if no newline received
-                if len(self.raw_buffer) > 16384:
-                    logger.warning(f"[SERIAL BUFFER OVERFLOW] raw_buffer exceeded 16KB ({len(self.raw_buffer)} bytes) without newline. Resetting buffer.")
+                # Protect against unbounded buffer growth if no newline received (enforce 4096-byte buffer cap)
+                if len(self.raw_buffer) > 4096:
+                    logger.warning(f"[SERIAL BUFFER OVERFLOW] raw_buffer exceeded 4KB ({len(self.raw_buffer)} bytes) without newline. Resetting buffer.")
                     self.raw_buffer.clear()
 
                 while b'\n' in self.raw_buffer:

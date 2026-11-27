@@ -191,14 +191,14 @@ def test_malformed_lines_and_partial_json_do_not_kill_reader():
     assert received_packets[0]["cattle_id"] == "CATTLE-001"
 
 def test_buffer_overflow_protection():
-    """Verify raw buffer resets if it exceeds 16KB without newline to protect memory."""
+    """Verify raw buffer resets if it exceeds 4KB without newline to protect memory."""
     manager = SerialManager()
-    # Add 17KB of continuous stream with no newline
-    manager.raw_buffer.extend(b"A" * 17000)
-    assert len(manager.raw_buffer) > 16384
+    # Add 5KB of continuous stream with no newline
+    manager.raw_buffer.extend(b"A" * 5000)
+    assert len(manager.raw_buffer) > 4096
     
     # Simulate buffer safety check in read loop
-    if len(manager.raw_buffer) > 16384:
+    if len(manager.raw_buffer) > 4096:
         manager.raw_buffer.clear()
         
     assert len(manager.raw_buffer) == 0

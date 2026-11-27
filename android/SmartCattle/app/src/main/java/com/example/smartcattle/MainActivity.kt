@@ -87,8 +87,33 @@ class MainActivity : ComponentActivity() {
     private var pendingCattleId: String? = null
     private var cattleViewModelRef: CattleViewModel? = null
 
+    private val requestNotificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        com.example.smartcattle.util.NotificationHelper.createNotificationChannels(this)
+        if (granted) {
+            val prefs = getSharedPreferences("smart_cattle_prefs", Context.MODE_PRIVATE)
+            val ip = prefs.getString("backend_ip", BuildConfig.DEV_LAN_IP) ?: BuildConfig.DEV_LAN_IP
+            val port = prefs.getString("backend_port", "8000") ?: "8000"
+            com.example.smartcattle.service.CattleMonitorService.start(this, ip, port)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Register notification channels immediately so Android Settings enables notification controls
+        com.example.smartcattle.util.NotificationHelper.createNotificationChannels(this)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(
+                    this,
+                    android.Manifest.permission.POST_NOTIFICATIONS
+                ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                requestNotificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
         pendingCattleId = intent?.getStringExtra("cattle_id")
         setContent { 
             SmartCattleApp(
@@ -1246,18 +1271,17 @@ class CattleViewModel : ViewModel() {
                                             alertQueue.add(event)
                                         }
                                         appContext?.let { ctx ->
-                                            if (!isAppInForeground) {
-                                                com.example.smartcattle.util.NotificationHelper.showAbnormalNotification(
-                                                    context = ctx,
-                                                    notificationId = cid.hashCode() + sKey.hashCode(),
-                                                    cattleId = cid,
-                                                    cattleName = event.cattleName,
-                                                    sensorName = event.sensorName,
-                                                    currentValue = event.currentValue,
-                                                    expectedRange = event.expectedRange,
-                                                    severity = event.severity
-                                                )
-                                            }
+                                            com.example.smartcattle.util.NotificationHelper.showAbnormalNotification(
+                                                context = ctx,
+                                                notificationId = cid.hashCode() + sKey.hashCode(),
+                                                cattleId = cid,
+                                                cattleName = event.cattleName,
+                                                sensorName = event.sensorName,
+                                                currentValue = event.currentValue,
+                                                expectedRange = event.expectedRange,
+                                                severity = event.severity,
+                                                sensorKey = sKey
+                                            )
                                         }
                                     }
                                 }
@@ -1531,18 +1555,17 @@ class CattleViewModel : ViewModel() {
                                                 alertQueue.add(event)
                                             }
                                             appContext?.let { ctx ->
-                                                if (!isAppInForeground) {
-                                                    com.example.smartcattle.util.NotificationHelper.showAbnormalNotification(
-                                                        context = ctx,
-                                                        notificationId = cid.hashCode() + sKey.hashCode(),
-                                                        cattleId = cid,
-                                                        cattleName = event.cattleName,
-                                                        sensorName = event.sensorName,
-                                                        currentValue = event.currentValue,
-                                                        expectedRange = event.expectedRange,
-                                                        severity = event.severity
-                                                    )
-                                                }
+                                                com.example.smartcattle.util.NotificationHelper.showAbnormalNotification(
+                                                    context = ctx,
+                                                    notificationId = cid.hashCode() + sKey.hashCode(),
+                                                    cattleId = cid,
+                                                    cattleName = event.cattleName,
+                                                    sensorName = event.sensorName,
+                                                    currentValue = event.currentValue,
+                                                    expectedRange = event.expectedRange,
+                                                    severity = event.severity,
+                                                    sensorKey = sKey
+                                                )
                                             }
                                         }
                                     }
@@ -1602,6 +1625,19 @@ class CattleViewModel : ViewModel() {
                                         } else {
                                             alertQueue.add(event)
                                         }
+                                        appContext?.let { ctx ->
+                                            com.example.smartcattle.util.NotificationHelper.showAbnormalNotification(
+                                                context = ctx,
+                                                notificationId = cid.hashCode() + sKey.hashCode(),
+                                                cattleId = cid,
+                                                cattleName = event.cattleName,
+                                                sensorName = event.sensorName,
+                                                currentValue = event.currentValue,
+                                                expectedRange = event.expectedRange,
+                                                severity = event.severity,
+                                                sensorKey = sKey
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1612,6 +1648,16 @@ class CattleViewModel : ViewModel() {
                                 val mapKey = "$cid:$k"
                                 if (pStatus == "normal" && !fallDetected && sensorStatusMap[mapKey] == "abnormal") {
                                     sensorStatusMap[mapKey] = "normal"
+                                    appContext?.let { ctx ->
+                                        com.example.smartcattle.util.NotificationHelper.showRecoveryNotification(
+                                            context = ctx,
+                                            notificationId = cid.hashCode() + k.hashCode(),
+                                            cattleId = cid,
+                                            cattleName = profileToSave.name,
+                                            sensorName = k.replace('_', ' ').uppercase(),
+                                            sensorKey = k
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1715,22 +1761,7 @@ fun SmartCattleApp(
 
     LaunchedEffect(ipAddress, port) {
         viewModel.configureIp(ipAddress, port)
-    }
-
-    // Android 13+ Notification Permission
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        val launcher = rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission()
-        ) { _ -> }
-        LaunchedEffect(Unit) {
-            if (androidx.core.content.ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.POST_NOTIFICATIONS
-                ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
+        com.example.smartcattle.service.CattleMonitorService.start(context, ipAddress, port)
     }
 
     SmartCattleTheme(
@@ -5051,6 +5082,63 @@ fun SettingsDialog(
                             onCheckedChange = { dynamic = it }
                         )
                     }
+                }
+
+                Spacer(Modifier.height(spacing.xs))
+
+                // Mobile Notifications Section
+                val ctx = LocalContext.current
+                val notifGranted = remember {
+                    mutableStateOf(com.example.smartcattle.util.NotificationHelper.hasNotificationPermission(ctx))
+                }
+                var testStatusMsg by remember { mutableStateOf<String?>(null) }
+
+                SectionHeader(
+                    title = "MOBILE NOTIFICATIONS",
+                    subtitle = if (notifGranted.value) "Status: Enabled (Alert bar & lock screen active)" else "Status: Disabled in phone settings"
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                ) {
+                    SmartOutlinedButton(
+                        text = "Phone Settings",
+                        onClick = {
+                            val settingsIntent = android.content.Intent().apply {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    action = android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                                    putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                                } else {
+                                    action = android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+                                    data = Uri.fromParts("package", ctx.packageName, null)
+                                }
+                            }
+                            ctx.startActivity(settingsIntent)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SmartOutlinedButton(
+                        text = "Test Alert Bar",
+                        onClick = {
+                            notifGranted.value = com.example.smartcattle.util.NotificationHelper.hasNotificationPermission(ctx)
+                            val sent = com.example.smartcattle.util.NotificationHelper.showTestNotification(ctx)
+                            testStatusMsg = if (sent) {
+                                "Test notification sent to status bar!"
+                            } else {
+                                "Please allow notifications in Phone Settings."
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                testStatusMsg?.let { status ->
+                    Text(
+                        text = status,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (status.contains("sent")) Green else Orange
+                    )
                 }
 
                 Spacer(Modifier.height(spacing.sm))

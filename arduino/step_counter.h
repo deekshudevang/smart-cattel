@@ -79,9 +79,10 @@ public:
 
   void saveToEEPROM(bool force = false) {
     unsigned long now = millis();
-    // Save to EEPROM if forced or (steps changed AND at least 10 seconds since last write)
-    // This balances immediate reboot recovery with EEPROM write endurance.
-    if (force || ((steps_lifetime != last_saved_steps) && (now - last_eeprom_save_time >= 10000))) {
+    // Save to EEPROM if forced or (steps changed AND at least 5 minutes since last write).
+    // 300,000 ms cadence caps flash wear at <=12 writes/hr (~2.3+ years at 10h/day continuous walking)
+    // vs ~28 days under a 10-second write interval (ATmega2560 rated 100k cycles).
+    if (force || ((steps_lifetime != last_saved_steps) && (now - last_eeprom_save_time >= 300000UL))) {
       StepEEPROMData data;
       data.lifetime_steps = steps_lifetime;
       data.today_steps = steps_today;
